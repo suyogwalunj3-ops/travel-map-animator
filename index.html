@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timeline Travel Map Animator — 9:16 60 FPS Video Exporter</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #070a10;
+      color: #e6edf7;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(15, 22, 36, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      backdrop-filter: blur(14px);
+    }
+    .stage-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 35%, rgba(34, 211, 238, 0.08), rgba(7, 10, 16, 0.96) 68%);
+    }
+    #mapCanvas {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: min(82vh, 860px);
+      aspect-ratio: 9 / 16;
+      border-radius: 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(148, 163, 184, 0.2);
+      background: #05080f;
+      display: block;
+    }
+    .drop-zone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      background: rgba(14, 116, 144, 0.08);
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+    .drop-zone.dragover {
+      border-color: #22d3ee;
+      background: rgba(34, 211, 238, 0.16);
+      transform: scale(1.01);
+    }
+    input[type="range"] {
+      accent-color: #22d3ee;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    .toast-enter {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-sky-500 to-fuchsia-500 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/25">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+              <path d="M19.07 4.93l-2.12 2.12M7.05 16.95l-2.12 2.12M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12" opacity="0.55" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">Timeline Travel Map Animator</h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 text-xs">
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700/80 text-slate-300 tabular">
+            9:16 · 1080×1920 · 60 FPS · 28s
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Local-only
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left: Controls Panel -->
+      <aside class="lg:col-span-5 xl:col-span-4 space-y-4 order-2 lg:order-1">
+        <!-- 1. File Loader -->
+        <section class="glass-panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Load Timeline.json</h2>
+            <span id="formatBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">No file loaded</span>
+          </div>
+
+          <div id="dropZone" class="drop-zone rounded-xl p-4 text-center cursor-pointer" role="button" tabindex="0" aria-label="Drop Google Maps Timeline.json file here or click to browse">
+            <input id="fileInput" type="file" accept=".json,application/json" class="hidden" />
+            <div class="w-10 h-10 rounded-full bg-cyan-500/15 text-cyan-300 flex items-center justify-center mx-auto mb-2">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-white">Drop your Timeline.json here</p>
+            <p class="text-xs text-slate-400 mt-1">Handles large 45+ MB files in your browser. Nothing is uploaded.</p>
+          </div>
+
+          <div id="parseStatus" class="hidden text-xs rounded-lg p-2.5 bg-slate-900/90 border border-slate-700/80 text-slate-300"></div>
+
+          <!-- Year coverage banner -->
+          <div id="coverageBanner" class="hidden rounded-xl p-3 border text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span id="coverageTitle" class="font-semibold"></span>
+              <span id="coverageDays" class="tabular font-semibold"></span>
+            </div>
+            <p id="coverageDetail" class="opacity-90 leading-relaxed"></p>
+          </div>
+
+          <!-- Stats grid -->
+          <div id="statsGrid" class="hidden grid grid-cols-3 gap-2 pt-1">
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 text-center">
+              <div id="statPoints" class="text-sm font-bold text-white tabular">0</div>
+              <div class="text-[11px] text-slate-400">Route pts</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 text-center">
+              <div id="statDistance" class="text-sm font-bold text-cyan-300 tabular">0 km</div>
+              <div class="text-[11px] text-slate-400">Total dist</div>
+            </div>
+            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 text-center">
+              <div id="statMasked" class="text-sm font-bold text-amber-300 tabular">0</div>
+              <div class="text-[11px] text-slate-400">Zones hidden</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Privacy Masking -->
+        <section class="glass-panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">2. Privacy Shield</h2>
+            <span class="text-[11px] text-emerald-300 font-medium">Auto-masked</span>
+          </div>
+          <div class="space-y-2 text-xs">
+            <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <span class="text-slate-200">Hide exact Home location</span>
+              <input id="maskHome" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400" />
+            </label>
+            <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <span class="text-slate-200">Hide exact Workplace</span>
+              <input id="maskWork" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400" />
+            </label>
+            <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <span class="text-slate-200">Hide regular night stays (≥3 nights)</span>
+              <input id="maskNights" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400" />
+            </label>
+          </div>
+          <div class="pt-1 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Mask buffer radius</span>
+              <span id="maskRadiusVal" class="font-semibold text-cyan-300 tabular">3.0 km</span>
+            </div>
+            <input id="maskRadius" type="range" min="0.5" max="15" step="0.5" value="3.0" class="w-full" />
+            <p class="text-[11px] text-slate-500 leading-snug">Points inside detected zones are removed from the route and never labeled or pinned.</p>
+          </div>
+        </section>
+
+        <!-- 3. Map & Visual Options -->
+        <section class="glass-panel rounded-2xl p-4 space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">3. Map & Overlays</h2>
+          <div class="space-y-1.5">
+            <label for="basemapMode" class="text-xs text-slate-300 block">Basemap imagery</label>
+            <select id="basemapMode" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+              <option value="sat_labels">Satellite + Town Labels (Esri World Imagery)</option>
+              <option value="sat_only">Satellite Imagery Only (Esri World Imagery)</option>
+              <option value="dark_grid">Dark Vector Grid (100% offline export)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="showHud" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400" />
+              <span class="text-slate-200">Date & km HUD</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="showTownPill" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400" />
+              <span class="text-slate-200">Town names</span>
+            </label>
+          </div>
+          <div class="pt-1 flex items-center gap-2">
+            <button id="geocodeBtn" type="button" disabled class="flex-1 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-100 border border-slate-700 transition">
+              Lookup town names
+            </button>
+            <span id="geocodeStatus" class="text-[11px] text-slate-400 shrink-0 tabular">0 towns</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-snug">
+            Optional lookup sends only rounded non-masked trip-stop coordinates to BigDataCloud's free client-side API. Duplicate city names are automatically deduplicated.
+          </p>
+        </section>
+
+        <!-- 4. Export Video -->
+        <section class="glass-panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">4. Export Video</h2>
+            <span class="text-[11px] text-slate-400 tabular">1080×1920 · 60 FPS</span>
+          </div>
+          <button id="exportBtn" type="button" disabled class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-400 via-sky-500 to-fuchsia-500 text-slate-950 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="23 7 16 12 23 17 23 7" />
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+            </svg>
+            Export 28s Video
+          </button>
+          <div id="exportProgressWrap" class="hidden space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="exportLabel" class="text-cyan-300 font-medium">Recording…</span>
+              <span id="exportPct" class="tabular text-slate-300">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="exportBar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-all duration-100" style="width: 0%"></div>
+            </div>
+            <button id="cancelExportBtn" type="button" class="w-full mt-1 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Cancel export
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-snug">
+            Exports in real time (28s) as MP4 or WebM depending on browser support. Uses Esri World Imagery tiles with required attribution.
+          </p>
+        </section>
+
+      </aside>
+
+      <!-- Right: 9:16 Video Preview Stage -->
+      <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-3 order-1 lg:order-2">
+        <div class="stage-wrap rounded-2xl border border-slate-800/80 p-3 sm:p-5">
+          <canvas id="mapCanvas" width="1080" height="1920"></canvas>
+        </div>
+
+        <!-- Playback Bar -->
+        <div class="glass-panel rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center gap-3">
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="playBtn" type="button" disabled class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed transition min-w-[78px]">
+              Play
+            </button>
+            <button id="restartBtn" type="button" disabled class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition">
+              Restart
+            </button>
+          </div>
+          <div class="flex-1 w-full flex items-center gap-3">
+            <span id="timeCurrent" class="text-xs font-semibold text-slate-300 tabular w-10 text-right">0.0s</span>
+            <input id="scrubber" type="range" min="0" max="28" step="0.02" value="0" disabled class="flex-1 disabled:opacity-40" aria-label="Animation timeline scrubber" />
+            <span class="text-xs text-slate-500 tabular w-10">28.0s</span>
+          </div>
+          <select id="speedSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-400 shrink-0" aria-label="Preview playback speed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- In-page toast container -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // Configuration & Verified Keyless Tile Endpoints
+      // ============================================================
+      const CANVAS_W = 1080;
+      const CANVAS_H = 1920;
+      const TOTAL_DURATION = 28.0; // seconds
+      const JOURNEY_DURATION = 23.0; // seconds (last 5s = full journey finale)
+      const TILE_SIZE = 256;
+
+      const TILE_URLS = {
+        imagery: (z, y, x) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+        labels: (z, y, x) => `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/{x}`
+      };
+
+      const ROUTE_COLORS = [
+        '#22d3ee', // cyan
+        '#f472b6', // pink/coral
+        '#fbbf24', // amber gold
+        '#34d399', // emerald
+        '#a78bfa', // violet
+        '#fb7185'  // rose
+      ];
+
+      const ESRI_CREDIT_SAT = 'Imagery: Esri, Vantor, Earthstar Geographics · Powered by Esri';
+      const ESRI_CREDIT_LABELS = 'Labels: Esri, Garmin, HERE, © OpenStreetMap contributors';
+
+      // ============================================================
+      // State
+      // ============================================================
+      const state = {
+        rawPoints: [],           // [{lat, lng, t, label?, semanticType?}]
+        explicitZones: [],       // [{lat, lng, type}] from userLocationProfile / semanticType
+        detectedZones: [],       // [{lat, lng, type, count}]
+        maskedZonesActive: [],   // currently enforced zones
+        routePoints: [],         // filtered & privacy-masked [{lat, lng, t, distKm, segIdx, town}]
+        totalKm: 0,
+        startTimeMs: null,
+        endTimeMs: null,
+        spanDays: 0,
+        activeMonths: 0,
+        isFullYear: false,
+        fileFormat: '',
+        townStops: [],           // [{lat, lng, distKm, name, t}]
+        bounds: { minLat: -15, maxLat: 48, minLng: -10, maxLng: 110 },
+        hasData: false,
+
+        // Playback
+        currentTime: 0,
+        playing: false,
+        speed: 1,
+        rafId: null,
+        lastFrameTs: 0,
+
+        // Smooth camera state (Web Mercator normalized [0..1] world coords + float zoom)
+        camX: 0.705, // neutral world preview centered on South Asia region (no fake route)
+        camY: 0.445,
+        camZoom: 3.4,
+        camInitialized: false,
+
+        // Export state
+        exporting: false,
+        mediaRecorder: null,
+        exportCancelFlag: false,
+        recordedChunks: [],
+        exportStream: null
+      };
+
+      // DOM elements
+      const canvas = document.getElementById('mapCanvas');
+      const ctx = canvas.getContext('2d');
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      const formatBadge = document.getElementById('formatBadge');
+      const parseStatus = document.getElementById('parseStatus');
+      const coverageBanner = document.getElementById('coverageBanner');
+      const coverageTitle = document.getElementById('coverageTitle');
+      const coverageDays = document.getElementById('coverageDays');
+      const coverageDetail = document.getElementById('coverageDetail');
+      const statsGrid = document.getElementById('statsGrid');
+      const statPoints = document.getElementById('statPoints');
+      const statDistance = document.getElementById('statDistance');
+      const statMasked = document.getElementById('statMasked');
+
+      const maskHomeEl = document.getElementById('maskHome');
+      const maskWorkEl = document.getElementById('maskWork');
+      const maskNightsEl = document.getElementById('maskNights');
+      const maskRadiusEl = document.getElementById('maskRadius');
+      const maskRadiusVal = document.getElementById('maskRadiusVal');
+
+      const basemapModeEl = document.getElementById('basemapMode');
+      const showHudEl = document.getElementById('showHud');
+      const showTownPillEl = document.getElementById('showTownPill');
+      const geocodeBtn = document.getElementById('geocodeBtn');
+      const geocodeStatus = document.getElementById('geocodeStatus');
+
+      const exportBtn = document.getElementById('exportBtn');
+      const exportProgressWrap = document.getElementById('exportProgressWrap');
+      const exportLabel = document.getElementById('exportLabel');
+      const exportPct = document.getElementById('exportPct');
+      const exportBar = document.getElementById('exportBar');
+      const cancelExportBtn = document.getElementById('cancelExportBtn');
+
+      const playBtn = document.getElementById('playBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const scrubber = document.getElementById('scrubber');
+      const timeCurrent = document.getElementById('timeCurrent');
+      const speedSelect = document.getElementById('speedSelect');
+      const toastBox = document.getElementById('toastBox');
+
+      // ============================================================
+      // Toast helper (no alert/confirm/prompt)
+      // ============================================================
+      function showToast(msg, tone = 'info') {
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900/95 border-cyan-500/40 text-cyan-100',
+          success: 'bg-slate-900/95 border-emerald-500/40 text-emerald-100',
+          warn: 'bg-slate-900/95 border-amber-500/40 text-amber-100',
+          error: 'bg-slate-900/95 border-rose-500/40 text-rose-100'
+        };
+        el.className = `toast-enter pointer-events-auto text-xs font-medium px-3.5 py-2.5 rounded-xl border shadow-xl ${colors[tone] || colors.info}`;
+        el.textContent = msg;
+        toastBox.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 4200);
+      }
+
+      // ============================================================
+      // Geo & Math Utilities
+      // ============================================================
+      function haversineKm(lat1, lng1, lat2, lng2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLng = (lng2 - lng1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+          Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function latLngToWorld(lat, lng) {
+        const clampedLat = Math.max(-85.05112878, Math.min(85.05112878, lat));
+        const sinLat = Math.sin(clampedLat * Math.PI / 180);
+        const x = (lng + 180) / 360;
+        const y = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI);
+        return { x, y };
+      }
+
+      function parseLatLngString(str) {
+        if (typeof str !== 'string') return null;
+        // Handles "28.6139°, 77.2090°" or "geo:28.6139,77.2090" or "28.6139, 77.2090"
+        const cleaned = str.replace(/^geo:/i, '').replace(/°/g, '').trim();
+        const parts = cleaned.split(',');
+        if (parts.length < 2) return null;
+        const lat = parseFloat(parts[0]);
+        const lng = parseFloat(parts[1]);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+        return { lat, lng };
+      }
+
+      function parseTimestampMs(val) {
+        if (val == null) return null;
+        if (typeof val === 'number') return val > 1e12 ? val : val * 1000;
+        if (typeof val === 'string') {
+          if (/^\d+$/.test(val.trim())) {
+            const n = Number(val.trim());
+            return n > 1e12 ? n : n * 1000;
+          }
+          const parsed = Date.parse(val);
+          return Number.isFinite(parsed) ? parsed : null;
+        }
+        return null;
+      }
+
+      function formatDate(ms) {
+        if (!ms) return '—';
+        return new Date(ms).toLocaleDateString('en-GB', {
+          day: '2-digit', month: 'short', year: 'numeric'
+        }).toUpperCase();
+      }
+
+      function formatShortDate(ms) {
+        if (!ms) return '—';
+        return new Date(ms).toLocaleDateString('en-GB', {
+          day: 'numeric', month: 'short', year: 'numeric'
+        });
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      // ============================================================
+      // Tile Loader with LRU Cache & Parent Fallback
+      // ============================================================
+      class TileCache {
+        constructor(maxSize = 260) {
+          this.maxSize = maxSize;
+          this.map = new Map();
+          this.tainted = false;
+        }
+        getKey(layer, z, x, y) {
+          return `${layer}:${z}:${x}:${y}`;
+        }
+        get(layer, z, x, y) {
+          const maxIdx = 1 << z;
+          const wrappedX = ((x % maxIdx) + maxIdx) % maxIdx;
+          if (y < 0 || y >= maxIdx) return null;
+          const key = this.getKey(layer, z, wrappedX, y);
+          if (this.map.has(key)) {
+            const entry = this.map.get(key);
+            // LRU touch
+            this.map.delete(key);
+            this.map.set(key, entry);
+            return entry;
+          }
+          const entry = { img: new Image(), loaded: false, error: false, key };
+          entry.img.crossOrigin = 'anonymous';
+          entry.img.onload = () => {
+            entry.loaded = true;
+            if (!state.playing && !state.exporting) {
+              requestSingleRender();
+            }
+          };
+          entry.img.onerror = () => {
+            entry.error = true;
+          };
+          entry.img.src = TILE_URLS[layer](z, y, wrappedX);
+          this.map.set(key, entry);
+          if (this.map.size > this.maxSize) {
+            const oldestKey = this.map.keys().next().value;
+            this.map.delete(oldestKey);
+          }
+          return entry;
+        }
+        preloadBounds(bounds, zoom) {
+          const z = Math.max(2, Math.min(10, Math.round(zoom)));
+          const maxIdx = 1 << z;
+          const nw = latLngToWorld(bounds.maxLat, bounds.minLng);
+          const se = latLngToWorld(bounds.minLat, bounds.maxLng);
+          const x0 = Math.floor(nw.x * maxIdx);
+          const x1 = Math.floor(se.x * maxIdx);
+          const y0 = Math.max(0, Math.floor(nw.y * maxIdx));
+          const y1 = Math.min(maxIdx - 1, Math.floor(se.y * maxIdx));
+          const promises = [];
+          let count = 0;
+          for (let x = x0; x <= x1 && count < 48; x++) {
+            for (let y = y0; y <= y1 && count < 48; y++) {
+              count++;
+              const entry = this.get('imagery', z, x, y);
+              if (entry && !entry.loaded && !entry.error) {
+                promises.push(new Promise((res) => {
+                  const prevLoad = entry.img.onload;
+                  const prevErr = entry.img.onerror;
+                  const timer = setTimeout(res, 2500);
+                  entry.img.onload = () => { clearTimeout(timer); if (prevLoad) prevLoad(); res(); };
+                  entry.img.onerror = () => { clearTimeout(timer); if (prevErr) prevErr(); res(); };
+                }));
+              }
+            }
+          }
+          return Promise.all(promises);
+        }
+      }
+      const tileCache = new TileCache(280);
+
+      // ============================================================
+      // Robust Multi-Format Google Maps Timeline.json Parser
+      // ============================================================
+      function parseTimelineJson(data) {
+        const points = [];
+        const explicitZones = [];
+        let format = 'Unknown JSON';
+
+        // 1. On-device Android/iOS Timeline.json (semanticSegments / rawSignals / userLocationProfile)
+        if (Array.isArray(data.semanticSegments) || Array.isArray(data.rawSignals)) {
+          format = 'On-Device Timeline.json';
+
+          // Extract explicit Home / Work from userLocationProfile if present
+          if (data.userLocationProfile && Array.isArray(data.userLocationProfile.frequentPlaces)) {
+            for (const fp of data.userLocationProfile.frequentPlaces) {
+              const ll = parseLatLngString(fp.placeLocation);
+              if (!ll) continue;
+              const lbl = String(fp.label || '').toUpperCase();
+              if (lbl.includes('HOME')) explicitZones.push({ ...ll, type: 'home' });
+              else if (lbl.includes('WORK')) explicitZones.push({ ...ll, type: 'work' });
+            }
+          }
+
+          if (Array.isArray(data.semanticSegments)) {
+            for (const seg of data.semanticSegments) {
+              const segStart = parseTimestampMs(seg.startTime);
+              const segEnd = parseTimestampMs(seg.endTime);
+
+              if (Array.isArray(seg.timelinePath)) {
+                for (const tp of seg.timelinePath) {
+                  const ll = parseLatLngString(tp.point);
+                  const t = parseTimestampMs(tp.time) ?? segStart;
+                  if (ll && t) points.push({ lat: ll.lat, lng: ll.lng, t, label: null });
+                }
+              }
+              if (seg.activity) {
+                const sll = parseLatLngString(seg.activity.start?.latLng);
+                const ell = parseLatLngString(seg.activity.end?.latLng);
+                if (sll && segStart) points.push({ lat: sll.lat, lng: sll.lng, t: segStart, label: null });
+                if (ell && segEnd) points.push({ lat: ell.lat, lng: ell.lng, t: segEnd, label: null });
+              }
+              if (seg.visit && seg.visit.topCandidate) {
+                const ll = parseLatLngString(seg.visit.topCandidate.placeLocation?.latLng);
+                const semType = String(seg.visit.topCandidate.semanticType || '').toUpperCase();
+                if (ll) {
+                  if (semType.includes('HOME')) explicitZones.push({ ...ll, type: 'home' });
+                  if (semType.includes('WORK')) explicitZones.push({ ...ll, type: 'work' });
+                  if (segStart) points.push({ lat: ll.lat, lng: ll.lng, t: segStart, label: null, semanticType: semType });
+                }
+              }
+            }
+          }
+
+          // Fallback/supplement with rawSignals if semanticSegments had few points
+          if (points.length < 50 && Array.isArray(data.rawSignals)) {
+            for (const rs of data.rawSignals) {
+              if (rs.position && rs.position.LatLng) {
+                const ll = parseLatLngString(rs.position.LatLng);
+                const t = parseTimestampMs(rs.position.timestamp);
+                if (ll && t) points.push({ lat: ll.lat, lng: ll.lng, t, label: null });
+              }
+            }
+          }
+        }
+        // 2. Legacy Google Takeout Records.json / Location History.json
+        else if (Array.isArray(data.locations)) {
+          format = 'Takeout Records.json';
+          const step = data.locations.length > 250000 ? Math.ceil(data.locations.length / 200000) : 1;
+          for (let i = 0; i < data.locations.length; i += step) {
+            const loc = data.locations[i];
+            let lat = null, lng = null;
+            if (Number.isFinite(loc.latitudeE7) && Number.isFinite(loc.longitudeE7)) {
+              lat = loc.latitudeE7 / 1e7;
+              lng = loc.longitudeE7 / 1e7;
+            } else if (Number.isFinite(loc.latitude) && Number.isFinite(loc.longitude)) {
+              lat = loc.latitude;
+              lng = loc.longitude;
+            }
+            const t = parseTimestampMs(loc.timestamp ?? loc.timestampMs);
+            if (lat != null && lng != null && t != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+              points.push({ lat, lng, t, label: null });
+            }
+          }
+        }
+        // 3. Legacy Semantic Location History (timelineObjects)
+        else if (Array.isArray(data.timelineObjects)) {
+          format = 'Semantic Location History';
+          for (const obj of data.timelineObjects) {
+            if (obj.placeVisit && obj.placeVisit.location) {
+              const loc = obj.placeVisit.location;
+              const lat = Number.isFinite(loc.latitudeE7) ? loc.latitudeE7 / 1e7 : loc.latitude;
+              const lng = Number.isFinite(loc.longitudeE7) ? loc.longitudeE7 / 1e7 : loc.longitude;
+              const t = parseTimestampMs(obj.placeVisit.duration?.startTimestamp ?? obj.placeVisit.duration?.startTimestampMs);
+              const name = loc.name || null;
+              const sem = String(loc.semanticType || '').toUpperCase();
+              if (Number.isFinite(lat) && Number.isFinite(lng) && t) {
+                if (sem.includes('HOME')) explicitZones.push({ lat, lng, type: 'home' });
+                if (sem.includes('WORK')) explicitZones.push({ lat, lng, type: 'work' });
+                points.push({ lat, lng, t, label: name, semanticType: sem });
+              }
+            } else if (obj.activitySegment) {
+              const seg = obj.activitySegment;
+              const t1 = parseTimestampMs(seg.duration?.startTimestamp ?? seg.duration?.startTimestampMs);
+              const t2 = parseTimestampMs(seg.duration?.endTimestamp ?? seg.duration?.endTimestampMs);
+              if (seg.startLocation && Number.isFinite(seg.startLocation.latitudeE7) && t1) {
+                points.push({ lat: seg.startLocation.latitudeE7 / 1e7, lng: seg.startLocation.longitudeE7 / 1e7, t: t1, label: null });
+              }
+              if (Array.isArray(seg.waypointPath?.waypoints)) {
+                const wps = seg.waypointPath.waypoints;
+                wps.forEach((wp, idx) => {
+                  const wt = t1 && t2 ? t1 + ((idx + 1) / (wps.length + 1)) * (t2 - t1) : t1;
+                  if (Number.isFinite(wp.latE7) && Number.isFinite(wp.lngE7) && wt) {
+                    points.push({ lat: wp.latE7 / 1e7, lng: wp.lngE7 / 1e7, t: wt, label: null });
+                  }
+                });
+              }
+              if (seg.endLocation && Number.isFinite(seg.endLocation.latitudeE7) && t2) {
+                points.push({ lat: seg.endLocation.latitudeE7 / 1e7, lng: seg.endLocation.longitudeE7 / 1e7, t: t2, label: null });
+              }
+            }
+          }
+        }
+        // 4. GeoJSON fallback
+        else if (data.type === 'FeatureCollection' && Array.isArray(data.features)) {
+          format = 'GeoJSON';
+          let syntheticIdx = 0;
+          for (const f of data.features) {
+            if (!f.geometry) continue;
+            const coords = f.geometry.type === 'LineString' ? f.geometry.coordinates
+              : f.geometry.type === 'Point' ? [f.geometry.coordinates] : [];
+            const ft = parseTimestampMs(f.properties?.timestamp ?? f.properties?.time);
+            for (const c of coords) {
+              if (Array.isArray(c) && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+                points.push({ lat: c[1], lng: c[0], t: ft || (Date.now() - 86400000 + (syntheticIdx++) * 60000), label: f.properties?.name || null });
+              }
+            }
+          }
+        }
+
+        // Sort chronologically and remove bad duplicates
+        points.sort((a, b) => a.t - b.t);
+        const deduped = [];
+        for (let i = 0; i < points.length; i++) {
+          const p = points[i];
+          if (deduped.length === 0) {
+            deduped.push(p);
+            continue;
+          }
+          const prev = deduped[deduped.length - 1];
+          const dt = Math.abs(p.t - prev.t);
+          const dk = haversineKm(prev.lat, prev.lng, p.lat, p.lng);
+          // Filter extreme impossible GPS teleport spikes (> 1300 km/h) when dt > 10s
+          if (dt > 10000 && dk / (dt / 3600000) > 1300) continue;
+          if (dk < 0.05 && dt < 300000) continue;
+          deduped.push(p);
+        }
+
+        return { points: deduped, explicitZones, format };
+      }
+
+      // ============================================================
+      // Automatic Detection of Home, Workplace & Regular Night Stays
+      // ============================================================
+      function detectSensitiveZones(points, explicitZones) {
+        const clusters = []; // [{lat, lng, nightDays:Set, workDays:Set, totalCount}]
+        const clusterRadiusKm = 1.5;
+
+        function addToCluster(p, dayKey, isNight, isWorkHour) {
+          for (const c of clusters) {
+            if (haversineKm(c.lat, c.lng, p.lat, p.lng) <= clusterRadiusKm) {
+              c.totalCount++;
+              c.lat = (c.lat * (c.totalCount - 1) + p.lat) / c.totalCount;
+              c.lng = (c.lng * (c.totalCount - 1) + p.lng) / c.totalCount;
+              if (isNight) c.nightDays.add(dayKey);
+              if (isWorkHour) c.workDays.add(dayKey);
+              return;
+            }
+          }
+          if (clusters.length < 400) {
+            const c = { lat: p.lat, lng: p.lng, nightDays: new Set(), workDays: new Set(), totalCount: 1 };
+            if (isNight) c.nightDays.add(dayKey);
+            if (isWorkHour) c.workDays.add(dayKey);
+            clusters.push(c);
+          }
+        }
+
+        // Sample up to ~20,000 points evenly for fast clustering
+        const stride = Math.max(1, Math.floor(points.length / 20000));
+        for (let i = 0; i < points.length; i += stride) {
+          const p = points[i];
+          const d = new Date(p.t);
+          const hour = d.getHours();
+          const day = d.getDay();
+          const dayKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+          const isNight = hour >= 22 || hour < 6;
+          const isWorkHour = day >= 1 && day <= 5 && hour >= 9 && hour < 17;
+          if (isNight || isWorkHour) {
+            addToCluster(p, dayKey, isNight, isWorkHour);
+          }
+        }
+
+        const detected = [...explicitZones.map(z => ({ ...z, count: 999 }))];
+
+        // Home: cluster with the highest night-stay days (>= 2)
+        const nightSorted = [...clusters].filter(c => c.nightDays.size >= 2).sort((a, b) => b.nightDays.size - a.nightDays.size);
+        if (nightSorted.length > 0 && !detected.some(z => z.type === 'home' && haversineKm(z.lat, z.lng, nightSorted[0].lat, nightSorted[0].lng) < 2)) {
+          detected.push({ lat: nightSorted[0].lat, lng: nightSorted[0].lng, type: 'home', count: nightSorted[0].nightDays.size });
+        }
+
+        // Regular night stays: any cluster with >= 3 distinct nights
+        for (const c of nightSorted) {
+          if (c.nightDays.size >= 3) {
+            const exists = detected.some(z => haversineKm(z.lat, z.lng, c.lat, c.lng) < 2);
+            if (!exists) detected.push({ lat: c.lat, lng: c.lng, type: 'night', count: c.nightDays.size });
+          }
+        }
+
+        // Workplace: weekday 9-5 cluster distinct from home (>= 4 distinct weekdays)
+        const workSorted = [...clusters].filter(c => c.workDays.size >= 4).sort((a, b) => b.workDays.size - a.workDays.size);
+        for (const c of workSorted) {
+          const nearHome = detected.some(z => (z.type === 'home' || z.type === 'night') && haversineKm(z.lat, z.lng, c.lat, c.lng) < 1.8);
+          if (!nearHome) {
+            detected.push({ lat: c.lat, lng: c.lng, type: 'work', count: c.workDays.size });
+            break;
+          }
+        }
+
+        return detected;
+      }
+
+      // ============================================================
+      // Rebuild Filtered & Privacy-Masked Route
+      // ============================================================
+      function rebuildRoute() {
+        if (state.rawPoints.length === 0) return;
+
+        const radiusKm = parseFloat(maskRadiusEl.value) || 3.0;
+        const doHome = maskHomeEl.checked;
+        const doWork = maskWorkEl.checked;
+        const doNights = maskNightsEl.checked;
+
+        const activeZones = state.detectedZones.filter(z =>
+          (z.type === 'home' && doHome) ||
+          (z.type === 'work' && doWork) ||
+          (z.type === 'night' && doNights)
+        );
+        state.maskedZonesActive = activeZones;
+
+        function isInsideMaskedZone(lat, lng) {
+          for (const z of activeZones) {
+            if (haversineKm(lat, lng, z.lat, z.lng) <= radiusKm) return true;
+          }
+          return false;
+        }
+
+        // Filter out exact coordinates inside masked home/work/night stay zones
+        let filtered = state.rawPoints.filter(p => !isInsideMaskedZone(p.lat, p.lng));
+
+        // Safety fallback if huge mask radius ate literally every point
+        if (filtered.length < 2) {
+          showToast('Mask radius hid almost every point — reduce radius slightly to view routes.', 'warn');
+          state.routePoints = [];
+          state.totalKm = 0;
+          state.hasData = false;
+          updateUIState();
+          requestSingleRender();
+          return;
+        }
+
+        // Downsample smartly for silky-smooth 60 FPS continuous motion (target ~900–2400 vertices)
+        const maxVerts = 2200;
+        if (filtered.length > maxVerts) {
+          const reduced = [filtered[0]];
+          const step = Math.ceil(filtered.length / maxVerts);
+          for (let i = step; i < filtered.length - 1; i += step) {
+            reduced.push(filtered[i]);
+          }
+          reduced.push(filtered[filtered.length - 1]);
+          filtered = reduced;
+        }
+
+        // Build cumulative distance and colorful segment index (changes every ~month or long jump)
+        const route = [];
+        let totalKm = 0;
+        let segIdx = 0;
+        let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+        let lastMonthKey = '';
+
+        for (let i = 0; i < filtered.length; i++) {
+          const p = filtered[i];
+          if (i > 0) {
+            const d = haversineKm(filtered[i - 1].lat, filtered[i - 1].lng, p.lat, p.lng);
+            totalKm += d;
+            const dt = new Date(p.t);
+            const mKey = `${dt.getFullYear()}-${dt.getMonth()}`;
+            if (d > 80 || (lastMonthKey && mKey !== lastMonthKey)) {
+              segIdx = (segIdx + 1) % ROUTE_COLORS.length;
+            }
+            lastMonthKey = mKey;
+          } else {
+            const dt = new Date(p.t);
+            lastMonthKey = `${dt.getFullYear()}-${dt.getMonth()}`;
+          }
+          if (p.lat < minLat) minLat = p.lat;
+          if (p.lat > maxLat) maxLat = p.lat;
+          if (p.lng < minLng) minLng = p.lng;
+          if (p.lng > maxLng) maxLng = p.lng;
+
+          route.push({
+            lat: p.lat,
+            lng: p.lng,
+            t: p.t,
+            distKm: totalKm,
+            segIdx,
+            label: p.label || null
+          });
+        }
+
+        // Extract distinct non-masked town stops (deduped by >= 22 km from ALL prior stops and unique name)
+        const stops = [];
+        const seenStopNames = new Set();
+        for (const p of route) {
+          const tooClose = stops.some(s => haversineKm(s.lat, s.lng, p.lat, p.lng) < 22);
+          if (tooClose) continue;
+          const cleanName = p.label && !/home|work/i.test(p.label) ? p.label.trim() : '';
+          const normName = cleanName.toLowerCase();
+          if (normName && seenStopNames.has(normName)) continue;
+          if (normName) seenStopNames.add(normName);
+          stops.push({
+            lat: p.lat,
+            lng: p.lng,
+            distKm: p.distKm,
+            t: p.t,
+            name: cleanName
+          });
+        }
+        // Keep max 28 stops for optional lookup
+        const maxStops = 28;
+        state.townStops = stops.length > maxStops
+          ? stops.filter((_, idx) => idx % Math.ceil(stops.length / maxStops) === 0 || idx === stops.length - 1)
+          : stops;
+
+        state.routePoints = route;
+        state.totalKm = totalKm;
+        state.bounds = { minLat, maxLat, minLng, maxLng };
+        state.hasData = route.length >= 2;
+        state.camInitialized = false;
+
+        // Coverage calculation uses original rawPoints span
+        const firstMs = state.rawPoints[0].t;
+        const lastMs = state.rawPoints[state.rawPoints.length - 1].t;
+        const spanDays = Math.max(1, Math.round((lastMs - firstMs) / 86400000) + 1);
+        const monthSet = new Set(state.rawPoints.map(p => {
+          const d = new Date(p.t);
+          return `${d.getFullYear()}-${d.getMonth()}`;
+        }));
+        state.startTimeMs = firstMs;
+        state.endTimeMs = lastMs;
+        state.spanDays = spanDays;
+        state.activeMonths = monthSet.size;
+        state.isFullYear = spanDays >= 360;
+
+        updateUIState();
+        requestSingleRender();
+      }
+
+      function updateUIState() {
+        const ready = state.hasData;
+        playBtn.disabled = !ready;
+        restartBtn.disabled = !ready;
+        scrubber.disabled = !ready;
+        exportBtn.disabled = !ready;
+        geocodeBtn.disabled = !ready || state.townStops.length === 0;
+
+        if (state.rawPoints.length > 0) {
+          formatBadge.textContent = state.fileFormat;
+          formatBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+
+          coverageBanner.classList.remove('hidden');
+          if (state.isFullYear) {
+            coverageBanner.className = 'rounded-xl p-3 border text-xs space-y-1 bg-emerald-500/10 border-emerald-500/30 text-emerald-200';
+            coverageTitle.textContent = 'Full year covered';
+          } else {
+            coverageBanner.className = 'rounded-xl p-3 border text-xs space-y-1 bg-amber-500/10 border-amber-500/35 text-amber-200';
+            coverageTitle.textContent = 'Partial year data detected';
+          }
+          coverageDays.textContent = `${state.spanDays} days`;
+          coverageDetail.textContent = `${formatShortDate(state.startTimeMs)} → ${formatShortDate(state.endTimeMs)} (${state.activeMonths} active month${state.activeMonths === 1 ? '' : 's'}).`;
+
+          statsGrid.classList.remove('hidden');
+          statPoints.textContent = state.routePoints.length.toLocaleString();
+          statDistance.textContent = `${Math.round(state.totalKm).toLocaleString()} km`;
+          statMasked.textContent = `${state.maskedZonesActive.length}`;
+
+          const namedCount = state.townStops.filter(s => s.name).length;
+          geocodeStatus.textContent = `${namedCount}/${state.townStops.length} named`;
+        }
+      }
+
+      // ============================================================
+      // File Handling
+      // ============================================================
+      async function handleFile(file) {
+        if (!file) return;
+        parseStatus.classList.remove('hidden');
+        parseStatus.textContent = `Reading ${file.name} (${(file.size / 1048576).toFixed(1)} MB) locally…`;
+
+        try {
+          const text = await file.text();
+          parseStatus.textContent = 'Parsing location history & masking sensitive zones…';
+          // Yield to UI paint
+          await new Promise(r => setTimeout(r, 20));
+          const json = JSON.parse(text);
+          const { points, explicitZones, format } = parseTimelineJson(json);
+
+          if (points.length < 2) {
+            parseStatus.textContent = 'No usable route coordinates found in this JSON file.';
+            showToast('Could not find at least 2 timestamped locations in that file.', 'error');
+            return;
+          }
+
+          state.rawPoints = points;
+          state.explicitZones = explicitZones;
+          state.fileFormat = format;
+          state.detectedZones = detectSensitiveZones(points, explicitZones);
+          state.currentTime = 0;
+          state.playing = false;
+          playBtn.textContent = 'Play';
+          scrubber.value = '0';
+          timeCurrent.textContent = '0.0s';
+
+          rebuildRoute();
+          parseStatus.textContent = `Loaded ${points.length.toLocaleString()} raw points (${format}). Exact home, work & regular night stays masked.`;
+          if (!state.isFullYear) {
+            showToast(`Note: data spans ${state.spanDays} days (not a full year).`, 'warn');
+          } else {
+            showToast('Timeline loaded! Hit Play or Export 28s Video.', 'success');
+          }
+          // Preload initial overview tiles
+          tileCache.preloadBounds(state.bounds, computeOverviewZoom());
+        } catch (err) {
+          console.error(err);
+          parseStatus.textContent = 'Error reading JSON file. Ensure it is a valid Google Maps Timeline.json.';
+          showToast('Failed to parse JSON file.', 'error');
+        }
+      }
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+      });
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('dragover');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        const f = e.dataTransfer?.files?.[0];
+        if (f) handleFile(f);
+      });
+
+      // Privacy controls
+      [maskHomeEl, maskWorkEl, maskNightsEl].forEach(el => {
+        el.addEventListener('change', () => {
+          if (state.rawPoints.length) rebuildRoute();
+        });
+      });
+      maskRadiusEl.addEventListener('input', () => {
+        maskRadiusVal.textContent = `${parseFloat(maskRadiusEl.value).toFixed(1)} km`;
+      });
+      maskRadiusEl.addEventListener('change', () => {
+        if (state.rawPoints.length) rebuildRoute();
+      });
+
+      // Basemap & overlay toggles
+      [basemapModeEl, showHudEl, showTownPillEl].forEach(el => {
+        el.addEventListener('change', () => requestSingleRender());
+      });
+
+      // Optional client-side reverse geocoding for non-masked public stops ONLY
+      geocodeBtn.addEventListener('click', async () => {
+        if (!state.townStops.length) return;
+        geocodeBtn.disabled = true;
+        let resolved = 0;
+        const usedNames = new Set(
+          state.townStops.map(s => (s.name || '').trim().toLowerCase()).filter(Boolean)
+        );
+        for (let i = 0; i < state.townStops.length; i++) {
+          const stop = state.townStops[i];
+          if (stop.name) { resolved++; continue; }
+          try {
+            // Round to 2 decimals (~1.1 km) for extra privacy
+            const latR = stop.lat.toFixed(2);
+            const lngR = stop.lng.toFixed(2);
+            const resp = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latR}&longitude=${lngR}&localityLanguage=en`);
+            if (resp.ok) {
+              const info = await resp.json();
+              const adminNames = Array.isArray(info.localityInfo?.administrative)
+                ? [...info.localityInfo.administrative].sort((a, b) => (b.adminLevel || 0) - (a.adminLevel || 0)).map(a => a.name)
+                : [];
+              const candidates = [
+                info.city,
+                info.locality,
+                ...adminNames,
+                info.principalSubdivision
+              ].map(n => (typeof n === 'string' ? n.trim() : '')).filter(Boolean);
+              const picked = candidates.find(c => !usedNames.has(c.toLowerCase()));
+              if (picked) {
+                stop.name = picked;
+                usedNames.add(picked.toLowerCase());
+                resolved++;
+              }
+            }
+          } catch (_) {
+            // Silent skip on network failure
+          }
+          geocodeStatus.textContent = `${resolved} unique`;
+          if (!state.playing) requestSingleRender();
+        }
+        geocodeBtn.disabled = false;
+        showToast(resolved > 0 ? `Resolved ${resolved} unique town name${resolved === 1 ? '' : 's'}.` : 'Could not fetch town names right now.', resolved > 0 ? 'success' : 'warn');
+      });
+
+      // ============================================================
+      // Route Interpolation (Continuous Arc-Length, Zero Jumps)
+      // ============================================================
+      function sampleAtDistance(targetKm) {
+        const pts = state.routePoints;
+        if (pts.length === 0) return null;
+        if (targetKm <= 0) return { ...pts[0], index: 0 };
+        if (targetKm >= state.totalKm) return { ...pts[pts.length - 1], index: pts.length - 1 };
+
+        // Binary search
+        let lo = 0, hi = pts.length - 1;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (pts[mid].distKm <= targetKm) lo = mid;
+          else hi = mid;
+        }
+        const a = pts[lo];
+        const b = pts[hi];
+        const span = b.distKm - a.distKm;
+        const frac = span > 1e-6 ? (targetKm - a.distKm) / span : 0;
+        return {
+          lat: a.lat + (b.lat - a.lat) * frac,
+          lng: a.lng + (b.lng - a.lng) * frac,
+          t: a.t + (b.t - a.t) * frac,
+          distKm: targetKm,
+          segIdx: a.segIdx,
+          index: lo
+        };
+      }
+
+      function computeOverviewZoom() {
+        const nw = latLngToWorld(state.bounds.maxLat, state.bounds.minLng);
+        const se = latLngToWorld(state.bounds.minLat, state.bounds.maxLng);
+        const dx = Math.max(0.0005, Math.abs(se.x - nw.x));
+        const dy = Math.max(0.0005, Math.abs(se.y - nw.y));
+        const padW = CANVAS_W * 0.72;
+        const padH = CANVAS_H * 0.62;
+        const zX = Math.log2(padW / (dx * TILE_SIZE));
+        const zY = Math.log2(padH / (dy * TILE_SIZE));
+        return Math.max(2.2, Math.min(12.0, Math.min(zX, zY)));
+      }
+
+      function computeOverviewCenter() {
+        const nw = latLngToWorld(state.bounds.maxLat, state.bounds.minLng);
+        const se = latLngToWorld(state.bounds.minLat, state.bounds.maxLng);
+        return {
+          x: (nw.x + se.x) / 2,
+          y: (nw.y + se.y) / 2
+        };
+      }
+
+      function updateCamera(animTime, sample, dt) {
+        if (!state.hasData) {
+          // Gentle ambient drift over South Asia region before file load
+          state.camX = 0.705 + Math.sin(performance.now() * 0.00012) * 0.008;
+          state.camY = 0.445 + Math.cos(performance.now() * 0.00009) * 0.004;
+          state.camZoom = 3.6;
+          return;
+        }
+
+        const ovCenter = computeOverviewCenter();
+        const ovZoom = computeOverviewZoom();
+
+        if (animTime <= JOURNEY_DURATION && sample) {
+          const pWorld = latLngToWorld(sample.lat, sample.lng);
+          // Dynamic zoom based on nearby local travel speed / density
+          const lookAhead = sampleAtDistance(Math.min(state.totalKm, sample.distKm + Math.max(15, state.totalKm * 0.03)));
+          const hopKm = lookAhead ? haversineKm(sample.lat, sample.lng, lookAhead.lat, lookAhead.lng) : 30;
+          const targetZoom = Math.max(
+            Math.max(3.2, ovZoom - 0.5),
+            Math.min(10.8, 10.6 - Math.log2(Math.max(1, hopKm / 8)))
+          );
+
+          if (!state.camInitialized) {
+            state.camX = pWorld.x;
+            state.camY = pWorld.y;
+            state.camZoom = targetZoom;
+            state.camInitialized = true;
+          } else {
+            const lerp = 1 - Math.exp(-Math.max(0.016, dt) * 4.5);
+            state.camX += (pWorld.x - state.camX) * lerp;
+            state.camY += (pWorld.y - state.camY) * lerp;
+            state.camZoom += (targetZoom - state.camZoom) * (lerp * 0.65);
+          }
+        } else {
+          // Finale: smooth pull-out to full journey overview
+          const fProgress = Math.min(1, Math.max(0, (animTime - JOURNEY_DURATION) / 3.2));
+          const eased = easeInOutCubic(fProgress);
+          const lerp = Math.max(0.08, eased * 0.25);
+          state.camX += (ovCenter.x - state.camX) * lerp;
+          state.camY += (ovCenter.y - state.camY) * lerp;
+          state.camZoom += (ovZoom - state.camZoom) * lerp;
+        }
+      }
+
+      // Convert normalized world [0..1] to canvas pixels
+      function worldToScreen(wx, wy) {
+        const scale = TILE_SIZE * Math.pow(2, state.camZoom);
+        return {
+          x: CANVAS_W / 2 + (wx - state.camX) * scale,
+          y: CANVAS_H / 2 + (wy - state.camY) * scale
+        };
+      }
+
+      // ============================================================
+      // Rendering Engine
+      // ============================================================
+      function drawBasemap() {
+        const mode = basemapModeEl.value;
+        // Deep space/ocean background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+        bgGrad.addColorStop(0, '#07101f');
+        bgGrad.addColorStop(1, '#040812');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+        if (mode === 'dark_grid') {
+          drawVectorGridFallback();
+          return;
+        }
+
+        const z = Math.max(2, Math.min(18, Math.round(state.camZoom)));
+        const maxIdx = 1 << z;
+        const scale = TILE_SIZE * Math.pow(2, state.camZoom);
+        const tilePx = scale / maxIdx;
+
+        const halfWWorld = (CANVAS_W / 2) / scale;
+        const halfHWorld = (CANVAS_H / 2) / scale;
+
+        const xStart = Math.floor((state.camX - halfWWorld) * maxIdx) - 1;
+        const xEnd = Math.floor((state.camX + halfWWorld) * maxIdx) + 1;
+        const yStart = Math.max(0, Math.floor((state.camY - halfHWorld) * maxIdx) - 1);
+        const yEnd = Math.min(maxIdx - 1, Math.floor((state.camY + halfHWorld) * maxIdx) + 1);
+
+        let anyTileDrawn = false;
+        for (let ty = yStart; ty <= yEnd; ty++) {
+          for (let tx = xStart; tx <= xEnd; tx++) {
+            const screenX = CANVAS_W / 2 + ((tx / maxIdx) - state.camX) * scale;
+            const screenY = CANVAS_H / 2 + ((ty / maxIdx) - state.camY) * scale;
+            const entry = tileCache.get('imagery', z, tx, ty);
+            if (entry && entry.loaded && !entry.error) {
+              ctx.drawImage(entry.img, screenX, screenY, tilePx + 0.8, tilePx + 0.8);
+              anyTileDrawn = true;
+            }
+          }
+        }
+
+        if (!anyTileDrawn) {
+          drawVectorGridFallback();
+        } else {
+          // Slight cinematic dark grade over satellite imagery so glowing routes pop
+          ctx.fillStyle = 'rgba(4, 10, 22, 0.28)';
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+          // Optional Esri boundaries & town labels overlay
+          if (mode === 'sat_labels') {
+            ctx.save();
+            ctx.globalAlpha = 0.88;
+            for (let ty = yStart; ty <= yEnd; ty++) {
+              for (let tx = xStart; tx <= xEnd; tx++) {
+                const screenX = CANVAS_W / 2 + ((tx / maxIdx) - state.camX) * scale;
+                const screenY = CANVAS_H / 2 + ((ty / maxIdx) - state.camY) * scale;
+                const lblEntry = tileCache.get('labels', z, tx, ty);
+                if (lblEntry && lblEntry.loaded && !lblEntry.error) {
+                  ctx.drawImage(lblEntry.img, screenX, screenY, tilePx + 0.8, tilePx + 0.8);
+                }
+              }
+            }
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawVectorGridFallback() {
+        const scale = TILE_SIZE * Math.pow(2, state.camZoom);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.085)';
+        ctx.lineWidth = 1.5;
+        for (let lng = -180; lng <= 180; lng += 5) {
+          const w = latLngToWorld(0, lng);
+          const sx = CANVAS_W / 2 + (w.x - state.camX) * scale;
+          if (sx < -2 || sx > CANVAS_W + 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, CANVAS_H);
+          ctx.stroke();
+        }
+        for (let lat = -80; lat <= 80; lat += 5) {
+          const w = latLngToWorld(lat, 0);
+          const sy = CANVAS_H / 2 + (w.y - state.camY) * scale;
+          if (sy < -2 || sy > CANVAS_H + 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(0, sy);
+          ctx.lineTo(CANVAS_W, sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawVignette() {
+        const grad = ctx.createRadialGradient(
+          CANVAS_W / 2, CANVAS_H / 2, CANVAS_W * 0.25,
+          CANVAS_W / 2, CANVAS_H / 2, CANVAS_H * 0.65
+        );
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, 'rgba(3, 6, 14, 0.62)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+
+      function drawRoutesAndDot(sample, animTime) {
+        const pts = state.routePoints;
+        if (pts.length < 2 || !sample) return;
+
+        const maxIdx = sample.index;
+
+        // Draw colorful persistent routes grouped by segment color
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Outer soft glow pass
+        let runColor = ROUTE_COLORS[pts[0].segIdx % ROUTE_COLORS.length];
+        ctx.beginPath();
+        let p0 = latLngToWorld(pts[0].lat, pts[0].lng);
+        let s0 = worldToScreen(p0.x, p0.y);
+        ctx.moveTo(s0.x, s0.y);
+
+        const flushSegment = (color, isFinal) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 11;
+          ctx.globalAlpha = 0.28;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 18;
+          ctx.stroke();
+
+          ctx.lineWidth = 4.6;
+          ctx.globalAlpha = 0.96;
+          ctx.shadowBlur = 8;
+          ctx.stroke();
+          if (!isFinal) ctx.beginPath();
+        };
+
+        for (let i = 1; i <= maxIdx; i++) {
+          const p = pts[i];
+          const w = latLngToWorld(p.lat, p.lng);
+          const sc = worldToScreen(w.x, w.y);
+          const c = ROUTE_COLORS[p.segIdx % ROUTE_COLORS.length];
+          if (c !== runColor) {
+            ctx.lineTo(sc.x, sc.y);
+            flushSegment(runColor, false);
+            runColor = c;
+            ctx.moveTo(sc.x, sc.y);
+          } else {
+            ctx.lineTo(sc.x, sc.y);
+          }
+        }
+        // Final interpolated tip
+        const tipW = latLngToWorld(sample.lat, sample.lng);
+        const tipS = worldToScreen(tipW.x, tipW.y);
+        ctx.lineTo(tipS.x, tipS.y);
+        flushSegment(runColor, true);
+        ctx.restore();
+
+        // Draw subtle pulsing rings for discovered unique town stops (skip duplicates & overlapping pills)
+        if (showTownPillEl.checked && state.townStops.length > 0) {
+          const drawnNames = new Set();
+          const placedBoxes = [];
+          for (const stop of state.townStops) {
+            if (stop.distKm > sample.distKm) break;
+            const normName = (stop.name || '').trim().toLowerCase();
+            if (!normName || drawnNames.has(normName)) continue;
+
+            const sw = latLngToWorld(stop.lat, stop.lng);
+            const ss = worldToScreen(sw.x, sw.y);
+            if (ss.x < -80 || ss.x > CANVAS_W + 80 || ss.y < -80 || ss.y > CANVAS_H + 80) continue;
+
+            ctx.save();
+            ctx.font = '600 22px Inter, sans-serif';
+            const tw = ctx.measureText(stop.name).width;
+            const px = ss.x + 16;
+            const py = ss.y - 16;
+            const box = { x1: px - 10, y1: py - 24, x2: px + tw + 10, y2: py + 10 };
+            const overlaps = placedBoxes.some(b =>
+              box.x1 < b.x2 + 6 && box.x2 > b.x1 - 6 && box.y1 < b.y2 + 6 && box.y2 > b.y1 - 6
+            );
+            if (!overlaps) {
+              drawnNames.add(normName);
+              placedBoxes.push(box);
+
+              // Dot marker only drawn when its unique town label is shown
+              ctx.beginPath();
+              ctx.arc(ss.x, ss.y, 7, 0, Math.PI * 2);
+              ctx.fillStyle = '#ffffff';
+              ctx.shadowColor = '#22d3ee';
+              ctx.shadowBlur = 12;
+              ctx.fill();
+              ctx.shadowBlur = 0;
+
+              roundRect(ctx, box.x1, box.y1, tw + 20, 34, 10);
+              ctx.fillStyle = 'rgba(7, 12, 24, 0.78)';
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+              ctx.fillStyle = '#f8fafc';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(stop.name, px, py - 7);
+            }
+            ctx.restore();
+          }
+        }
+
+        // Draw THE single glowing moving dot
+        const pulse = 1 + Math.sin(animTime * 6.5) * 0.18;
+        ctx.save();
+        // Outer aura
+        const aura = ctx.createRadialGradient(tipS.x, tipS.y, 4, tipS.x, tipS.y, 52 * pulse);
+        aura.addColorStop(0, 'rgba(34, 211, 238, 0.95)');
+        aura.addColorStop(0.35, 'rgba(34, 211, 238, 0.35)');
+        aura.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(tipS.x, tipS.y, 52 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp ring
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(tipS.x, tipS.y, 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Core bright dot
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        ctx.arc(tipS.x, tipS.y, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r);
+        c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r);
+        c.arcTo(x, y, x + w, y, r);
+        c.closePath();
+      }
+
+      function drawHud(sample, animTime) {
+        if (!state.hasData) {
+          // Clean empty-state prompt on canvas (no fake routes!)
+          ctx.save();
+          roundRect(ctx, 130, 740, CANVAS_W - 260, 400, 32);
+          ctx.fillStyle = 'rgba(7, 12, 24, 0.82)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = '700 24px Inter, sans-serif';
+          ctx.fillText('1080 × 1920 · 60 FPS · 28 SEC', CANVAS_W / 2, 830);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 50px Inter, sans-serif';
+          ctx.fillText('Ready for Your', CANVAS_W / 2, 910);
+          ctx.fillText('Timeline.json', CANVAS_W / 2, 972);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '500 26px Inter, sans-serif';
+          ctx.fillText('Drop your file in the panel to animate', CANVAS_W / 2, 1042);
+          ctx.fillText('real routes with zero invented data.', CANVAS_W / 2, 1080);
+          ctx.restore();
+          return;
+        }
+
+        if (!showHudEl.checked || !sample) return;
+
+        // Top HUD: Date & progress bar
+        const progress = Math.min(1, animTime / JOURNEY_DURATION);
+        ctx.save();
+        roundRect(ctx, 56, 62, CANVAS_W - 112, 118, 28);
+        ctx.fillStyle = 'rgba(6, 11, 22, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 21px Inter, sans-serif';
+        ctx.fillText(state.isFullYear ? 'YEAR IN MOTION' : `JOURNEY (${state.spanDays} DAYS)`, 92, 102);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 38px Inter, sans-serif';
+        ctx.fillText(formatDate(sample.t), 92, 144);
+
+        // Current active town badge on right of top card
+        if (showTownPillEl.checked) {
+          let activeTown = '';
+          for (let i = state.townStops.length - 1; i >= 0; i--) {
+            if (state.townStops[i].distKm <= sample.distKm && state.townStops[i].name) {
+              activeTown = state.townStops[i].name;
+              break;
+            }
+          }
+          if (activeTown) {
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = '700 30px Inter, sans-serif';
+            ctx.fillText(activeTown, CANVAS_W - 92, 126);
+          }
+        }
+
+        // Progress bar along bottom edge of top card
+        const barX = 92;
+        const barW = CANVAS_W - 184;
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        roundRect(ctx, barX, 168, barW, 5, 3);
+        ctx.fill();
+        const pg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        pg.addColorStop(0, '#22d3ee');
+        pg.addColorStop(0.5, '#a78bfa');
+        pg.addColorStop(1, '#f472b6');
+        ctx.fillStyle = pg;
+        roundRect(ctx, barX, 168, Math.max(8, barW * progress), 5, 3);
+        ctx.fill();
+        ctx.restore();
+
+        // Bottom-left Live KM Counter
+        const showFinale = animTime > JOURNEY_DURATION;
+        if (!showFinale) {
+          ctx.save();
+          roundRect(ctx, 56, CANVAS_H - 226, 430, 140, 28);
+          ctx.fillStyle = 'rgba(6, 11, 22, 0.76)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.32)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 22px Inter, sans-serif';
+          ctx.fillText('DISTANCE TRAVELED', 90, CANVAS_H - 178);
+
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = '800 64px Inter, sans-serif';
+          const kmText = Math.round(sample.distKm).toLocaleString();
+          ctx.fillText(kmText, 90, CANVAS_H - 116);
+          const kmW = ctx.measureText(kmText).width;
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '700 32px Inter, sans-serif';
+          ctx.fillText(' km', 90 + kmW, CANVAS_H - 116);
+          ctx.restore();
+
+          // Privacy badge bottom-right
+          ctx.save();
+          roundRect(ctx, CANVAS_W - 356, CANVAS_H - 166, 300, 74, 22);
+          ctx.fillStyle = 'rgba(6, 11, 22, 0.7)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.fillStyle = '#34d399';
+          ctx.font = '600 22px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Home & stays hidden', CANVAS_W - 206, CANVAS_H - 129);
+          ctx.restore();
+        } else {
+          // Finale full-journey card
+          const fadeIn = Math.min(1, (animTime - JOURNEY_DURATION) / 1.2);
+          ctx.save();
+          ctx.globalAlpha = easeInOutCubic(fadeIn);
+          roundRect(ctx, 84, CANVAS_H - 380, CANVAS_W - 168, 290, 36);
+          ctx.fillStyle = 'rgba(6, 11, 22, 0.84)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.48)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#22d3ee';
+          ctx.font = '700 26px Inter, sans-serif';
+          ctx.fillText(`${formatDate(state.startTimeMs)}  —  ${formatDate(state.endTimeMs)}`, CANVAS_W / 2, CANVAS_H - 310);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '800 94px Inter, sans-serif';
+          ctx.fillText(`${Math.round(state.totalKm).toLocaleString()} km`, CANVAS_W / 2, CANVAS_H - 210);
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '500 28px Inter, sans-serif';
+          const covNote = state.isFullYear ? 'Full year journey' : `${state.spanDays}-day partial year journey`;
+          ctx.fillText(`${covNote}  ·  Exact stays hidden`, CANVAS_W / 2, CANVAS_H - 140);
+          ctx.restore();
+        }
+      }
+
+      function renderFrame(dt = 0.016) {
+        const journeyFrac = Math.min(1, Math.max(0, state.currentTime / JOURNEY_DURATION));
+        // Slight ease on start & end of journey for cinematic pacing
+        const easedKm = state.totalKm * journeyFrac;
+        const sample = state.hasData ? sampleAtDistance(easedKm) : null;
+
+        updateCamera(state.currentTime, sample, dt);
+        drawBasemap();
+        drawVignette();
+        if (state.hasData) drawRoutesAndDot(sample, state.currentTime);
+        drawHud(sample, state.currentTime);
+      }
+
+      let singleRenderQueued = false;
+      function requestSingleRender() {
+        if (singleRenderQueued) return;
+        singleRenderQueued = true;
+        requestAnimationFrame(() => {
+          singleRenderQueued = false;
+          renderFrame(0.016);
+        });
+      }
+
+      // ============================================================
+      // Playback Loop
+      // ============================================================
+      function stopLoop() {
+        if (state.rafId != null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+      }
+
+      function startLoop() {
+        stopLoop();
+        state.lastFrameTs = performance.now();
+        const tick = (now) => {
+          const rawDt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameTs) / 1000));
+          state.lastFrameTs = now;
+          const mult = state.exporting ? 1 : state.speed;
+          state.currentTime += rawDt * mult;
+
+          if (state.currentTime >= TOTAL_DURATION) {
+            state.currentTime = TOTAL_DURATION;
+            renderFrame(rawDt);
+            scrubber.value = state.currentTime.toFixed(2);
+            timeCurrent.textContent = `${state.currentTime.toFixed(1)}s`;
+            if (state.exporting) {
+              finishExportRecording();
+            } else {
+              state.playing = false;
+              playBtn.textContent = 'Play';
+            }
+            return;
+          }
+
+          renderFrame(rawDt);
+          scrubber.value = state.currentTime.toFixed(2);
+          timeCurrent.textContent = `${state.currentTime.toFixed(1)}s`;
+
+          if (state.exporting) {
+            const pct = Math.min(100, Math.round((state.currentTime / TOTAL_DURATION) * 100));
+            exportPct.textContent = `${pct}%`;
+            exportBar.style.width = `${pct}%`;
+            exportLabel.textContent = `Recording ${state.currentTime.toFixed(1)}s / 28.0s…`;
+          }
+
+          state.rafId = requestAnimationFrame(tick);
+        };
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      playBtn.addEventListener('click', () => {
+        if (!state.hasData || state.exporting) return;
+        if (state.currentTime >= TOTAL_DURATION) state.currentTime = 0;
+        state.playing = !state.playing;
+        playBtn.textContent = state.playing ? 'Pause' : 'Play';
+        if (state.playing) startLoop();
+        else stopLoop();
+      });
+
+      restartBtn.addEventListener('click', () => {
+        if (!state.hasData || state.exporting) return;
+        state.currentTime = 0;
+        state.camInitialized = false;
+        scrubber.value = '0';
+        timeCurrent.textContent = '0.0s';
+        state.playing = true;
+        playBtn.textContent = 'Pause';
+        startLoop();
+      });
+
+      scrubber.addEventListener('input', () => {
+        if (!state.hasData || state.exporting) return;
+        state.currentTime = parseFloat(scrubber.value) || 0;
+        timeCurrent.textContent = `${state.currentTime.toFixed(1)}s`;
+        renderFrame(0.08);
+      });
+
+      speedSelect.addEventListener('change', () => {
+        state.speed = parseFloat(speedSelect.value) || 1;
+      });
+
+      // ============================================================
+      // 1080×1920 @ 60 FPS Video Exporter
+      // ============================================================
+      function pickSupportedMime() {
+        const candidates = [
+          { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+          { mime: 'video/mp4', ext: 'mp4' },
+          { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+          { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+          { mime: 'video/webm', ext: 'webm' }
+        ];
+        for (const c of candidates) {
+          if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(c.mime)) {
+            return c;
+          }
+        }
+        return { mime: '', ext: 'webm' };
+      }
+
+      function finishExportRecording() {
+        if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+          state.mediaRecorder.stop();
+        }
+      }
+
+      exportBtn.addEventListener('click', async () => {
+        if (!state.hasData || state.exporting) return;
+        if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+          showToast('Your browser does not support direct canvas video recording. Try Chrome or Edge.', 'error');
+          return;
+        }
+
+        stopLoop();
+        state.playing = false;
+        playBtn.textContent = 'Play';
+        state.exporting = true;
+        state.exportCancelFlag = false;
+        state.recordedChunks = [];
+        exportBtn.disabled = true;
+        playBtn.disabled = true;
+        restartBtn.disabled = true;
+        scrubber.disabled = true;
+        exportProgressWrap.classList.remove('hidden');
+        exportLabel.textContent = 'Preloading satellite tiles…';
+        exportPct.textContent = '0%';
+        exportBar.style.width = '0%';
+
+        // Pre-warm tiles if using satellite mode
+        if (basemapModeEl.value !== 'dark_grid') {
+          await tileCache.preloadBounds(state.bounds, computeOverviewZoom());
+        }
+
+        if (state.exportCancelFlag) {
+          cleanupExportUI();
+          return;
+        }
+
+        try {
+          const stream = canvas.captureStream(60);
+          state.exportStream = stream;
+          const chosen = pickSupportedMime();
+          const options = chosen.mime
+            ? { mimeType: chosen.mime, videoBitsPerSecond: 12_000_000 }
+            : { videoBitsPerSecond: 12_000_000 };
+
+          const recorder = new MediaRecorder(stream, options);
+          state.mediaRecorder = recorder;
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) state.recordedChunks.push(ev.data);
+          };
+          recorder.onerror = () => {
+            showToast('Video recording failed. Switch basemap to "Dark Vector Grid" and try again.', 'error');
+            cleanupExportUI();
+          };
+          recorder.onstop = () => {
+            if (!state.exportCancelFlag && state.recordedChunks.length > 0) {
+              const blob = new Blob(state.recordedChunks, { type: chosen.mime || 'video/webm' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `travel-map-9x16-60fps.${chosen.ext}`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 10000);
+              showToast(`Exported 28s video (${(blob.size / 1048576).toFixed(1)} MB ${chosen.ext.toUpperCase()})!`, 'success');
+            }
+            cleanupExportUI();
+          };
+
+          state.currentTime = 0;
+          state.camInitialized = false;
+          renderFrame(0.016);
+          recorder.start(100);
+          startLoop();
+        } catch (err) {
+          console.error(err);
+          showToast('Export blocked by browser imagery rules. Try "Dark Vector Grid" basemap for guaranteed offline export.', 'warn');
+          cleanupExportUI();
+        }
+      });
+
+      cancelExportBtn.addEventListener('click', () => {
+        state.exportCancelFlag = true;
+        stopLoop();
+        if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+          state.mediaRecorder.stop();
+        } else {
+          cleanupExportUI();
+        }
+        showToast('Export cancelled.', 'info');
+      });
+
+      function cleanupExportUI() {
+        state.exporting = false;
+        state.mediaRecorder = null;
+        if (state.exportStream) {
+          state.exportStream.getTracks().forEach(t => t.stop());
+          state.exportStream = null;
+        }
+        exportProgressWrap.classList.add('hidden');
+        exportBtn.disabled = !state.hasData;
+        playBtn.disabled = !state.hasData;
+        restartBtn.disabled = !state.hasData;
+        scrubber.disabled = !state.hasData;
+      }
+
+      // Initial render on load
+      renderFrame(0.016);
+    })();
+  </script>
+</body>
+</html>
